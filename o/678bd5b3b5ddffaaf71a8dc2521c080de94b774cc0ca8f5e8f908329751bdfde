@@ -1,0 +1,183 @@
+// Manichino 3D: le foto dei capi (davanti e, se c'è, dietro) avvolte su gusci attorno al corpo.
+// Non è una simulazione di tessuto: è un "vestito disegnato" sul manichino, che giri col dito.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// misure del manichino (metri, piedi a y = 0)
+const B = { crotch: .82, waist: 1.04, chest: 1.27, shoulder: 1.44, neck: 1.53, head: 1.66, ankle: .07, legX: .085, armX: .215 };
+const TORSO = [[.8, .155], [.86, .172], [.95, .176], [1.04, .148], [1.15, .158], [1.27, .172], [1.38, .168], [1.44, .14], [1.49, .08], [1.53, .055]];
+const ZS = .72;   // sezione ellittica: il corpo è più largo che profondo
+
+let renderer, scene, camera, controls, raf, root;
+
+const lathe = (pts, grow = 0, seg = 64) => {
+  const g = new THREE.LatheGeometry(pts.map(([y, r]) => new THREE.Vector2(r + grow, y)), seg);
+  g.scale(1, 1, ZS); return g;
+};
+// profilo del torso tra due altezze (interpolato)
+function torsoBetween(y0, y1) {
+  const r = y => { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const [a, ra] = TORSO[i - 1], [b, rb] = TORSO[i]; return ra + (rb - ra) * (y - a) / (b - a); } return TORSO.at(-1)[1]; };
+  const pts = [[y0, r(y0)]]; for (const p of TORSO) if (p[0] > y0 && p[0] < y1) pts.push(p); pts.push([y1, r(y1)]);
+  return pts;
+}
+
+function loadImage(url) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; }); }
+
+// texture "davanti | dietro": metà sinistra = davanti, metà destra = dietro (se manca, il davanti specchiato)
+function frontBack(front, back, sx = 0, sw = 1, sy = 0, sh = 1, fill = null) {
+  const W = 1024, H = 1024, c = document.createElement('canvas'); c.width = W * 2; c.height = H;
+  const x = c.getContext('2d');
+  if (fill) { x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height); }   // niente buchi: sotto la foto il colore del capo
+  const draw = (img, ox, mirror) => {
+    x.save(); if (mirror) { x.translate(ox + W, 0); x.scale(-1, 1); ox = 0; }
+    x.drawImage(img, img.naturalWidth * sx, img.naturalHeight * sy, img.naturalWidth * sw, img.naturalHeight * sh, ox, 0, W, H); x.restore();
+  };
+  draw(front, 0, false); draw(back || front, W, !back);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.offset.x = .25; t.anisotropy = 4;
+  return t;
+}
+const cloth = (map, color) => new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : color, roughness: .9, alphaTest: .35, transparent: false, side: THREE.DoubleSide });
+
+// proporzioni stimate dalla foto: parte opaca (bbox) e rapporto altezza/larghezza
+function bbox(img) {
+  const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1, opaque = 0;
+  for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) if (d[(y * N + xx) * 4 + 3] > 128) { opaque++; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const cut = opaque < N * N * .97 && x1 >= 0;
+  return { ratio: cut ? ((y1 - y0 + 1) / (x1 - x0 + 1)) * (img.naturalHeight / img.naturalWidth) : img.naturalHeight / img.naturalWidth, cut };
+}
+
+async function addTop(it, url, backUrl, kind) {
+  const img = await loadImage(url), back = backUrl ? await loadImage(backUrl) : null, bb = bbox(img);
+  // il busto occupa ~55% centrale della foto (le maniche stanno ai lati): la lunghezza viene da lì
+  const torsoW = 2 * .172, L = Math.min(1.4, bb.ratio / .55 * torsoW * .62);
+  const outer = kind === 'giacca', layer = kind === 'strato';
+  let bottom = B.shoulder + .04 - L;
+  bottom = outer ? Math.max(.42, Math.min(.98, bottom)) : Math.max(.74, Math.min(1.0, bottom));
+  const grow = outer ? .045 : layer ? .03 : .016;
+  const top = Math.min(B.neck - .02, 1.5);
+  const tex = frontBack(img, back, .225, .55, 0, 1, it.color?.hex);
+  const pts = bottom < B.crotch ? [[bottom, .2], [B.crotch, .19], ...torsoBetween(B.crotch + .01, top)] : torsoBetween(bottom, top);
+  const m = new THREE.Mesh(lathe(pts, grow), cloth(tex)); m.castShadow = true; root.add(m);
+  // maniche: colore del capo; corte per le maglie, lunghe per felpe, camicie e giacche
+  const col = new THREE.Color(it.color?.hex || '#888');
+  const long = !['maglie'].includes(it.cat) || bb.ratio < .8;
+  const len = long ? .55 : .2, r = .056 + grow * .6;
+  for (const s of [-1, 1]) {
+    const g = new THREE.CylinderGeometry(r, long ? r * .85 : r * .95, len, 24, 1, false);
+    const a = new THREE.Mesh(g, cloth(null, col)); a.castShadow = true;
+    // lungo l'asse del braccio (inclinato di 0,13 rad verso l'esterno)
+    const yc = B.shoulder - .02 - len / 2;
+    a.position.set(s * (B.armX + .035 + (B.shoulder - .3 - yc) * -Math.sin(.13)), yc, 0); a.rotation.z = s * .13; root.add(a);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.062 + grow * .6, 24, 16), cloth(null, col));
+    cap.position.set(s * .17, B.shoulder - .02, 0); root.add(cap);
+  }
+}
+
+async function addBottom(it, url, backUrl) {
+  const img = await loadImage(url), back = backUrl ? await loadImage(backUrl) : null, bb = bbox(img);
+  const waistW = 2 * .176, L = bb.ratio * waistW * .95;
+  const short = it.cat === 'shorts' || L < .55;
+  const bottom = Math.max(B.ankle + .02, Math.min(.62, B.waist - (short ? Math.max(.38, Math.min(.6, L)) : Math.max(.85, L))));
+  const hipFrac = (B.waist - B.crotch) / (B.waist - bottom);
+  // bacino: fascia alta della foto
+  const hip = new THREE.Mesh(lathe(torsoBetween(B.crotch - .02, B.waist + .01), .01), cloth(frontBack(img, back, .12, .76, 0, hipFrac, it.color?.hex)));
+  hip.castShadow = true; root.add(hip);
+  // gambe: metà sinistra della foto sulla gamba sinistra (vista da davanti), metà destra sulla destra
+  const h = B.crotch - bottom;
+  for (const s of [-1, 1]) {
+    const half = s < 0 ? 0 : .5;
+    const tex = frontBack(img, back ? back : null, half + (s < 0 ? .1 : 0), .4, hipFrac, 1 - hipFrac, it.color?.hex);
+    if (back) {   // dal retro la gamba sinistra sta a destra: rifaccio la metà "dietro" con l'altra metà della foto
+      const c = tex.image, x = c.getContext('2d'), W = c.width / 2;
+      x.clearRect(W, 0, W, c.height);
+      x.drawImage(back, back.naturalWidth * (s < 0 ? .5 : 0), back.naturalHeight * hipFrac, back.naturalWidth * .5, back.naturalHeight * (1 - hipFrac), W, 0, W, c.height);
+      tex.needsUpdate = true;
+    }
+    const g = new THREE.CylinderGeometry(.098, short ? .085 : .062, h, 40, 1, true); g.scale(1, 1, .9);
+    const leg = new THREE.Mesh(g, cloth(tex)); leg.castShadow = true;
+    leg.position.set(s * B.legX, bottom + h / 2, 0); root.add(leg);
+  }
+}
+
+function addShoes(it) {
+  const col = new THREE.Color(it.color?.hex || '#ddd');
+  for (const s of [-1, 1]) {
+    const g = new THREE.SphereGeometry(.06, 32, 16); g.scale(1, .62, 2.05);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: .6 }));
+    m.position.set(s * B.legX, .035, .05); m.castShadow = true; root.add(m);
+    const sole = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .018, 32), new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: .8 }));
+    sole.scale.set(1, 1, 2.1); sole.position.set(s * B.legX, .009, .05); root.add(sole);
+  }
+}
+function addHat(it) {
+  const col = new THREE.Color(it.color?.hex || '#666');
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.118, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: col, roughness: .85 }));
+  cap.position.y = B.head + .015; root.add(cap);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .01, 40), cap.material); brim.position.y = B.head + .015; root.add(brim);
+}
+
+function body() {
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe8e2d6, roughness: .55, metalness: 0 });
+  const add = (g, x, y, z = 0, rz = 0) => { const m = new THREE.Mesh(g, skin); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; root.add(m); return m; };
+  add(lathe(TORSO), 0, 0);
+  const head = new THREE.SphereGeometry(.105, 40, 24); head.scale(.9, 1.15, 1); add(head, 0, B.head);
+  add(new THREE.CylinderGeometry(.05, .058, .12, 24), 0, B.neck + .02);
+  for (const s of [-1, 1]) {
+    add(new THREE.CapsuleGeometry(.048, .5, 8, 20), s * (B.armX + .035), B.shoulder - .3, 0, s * .13);
+    add(new THREE.SphereGeometry(.07, 24, 16), s * .17, B.shoulder - .02);
+    add(new THREE.CylinderGeometry(.088, .05, B.crotch - B.ankle, 28), s * B.legX, (B.crotch + B.ankle) / 2);
+    add(new THREE.SphereGeometry(.05, 20, 12), s * B.legX, B.ankle);
+  }
+}
+
+export async function open3D(container, sel, items, urlOf, backUrlOf) {
+  close3D();
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  container.appendChild(renderer.domElement);
+  scene = new THREE.Scene(); root = new THREE.Group(); scene.add(root);
+  camera = new THREE.PerspectiveCamera(30, 1, .1, 50); camera.position.set(0, 1.1, 4.4);
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xb9ae9a, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 4, 3); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1, right: 1, top: 2, bottom: -.2 }); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffe8d6, .8); rim.position.set(-3, 2, -3); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(.9, 48), new THREE.ShadowMaterial({ opacity: .18 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, .95, 0); controls.enablePan = false; controls.enableDamping = true;
+  controls.minDistance = 2; controls.maxDistance = 6; controls.minPolarAngle = .9; controls.maxPolarAngle = 1.9;
+  controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
+  controls.addEventListener('start', () => controls.autoRotate = false);
+
+  body();
+  const it = id => items.find(i => i.id === id);
+  const jobs = [];
+  if (it(sel.sotto)) jobs.push(addBottom(it(sel.sotto), urlOf(it(sel.sotto)), backUrlOf(it(sel.sotto))));
+  if (it(sel.sopra)) jobs.push(addTop(it(sel.sopra), urlOf(it(sel.sopra)), backUrlOf(it(sel.sopra)), 'sopra'));
+  if (it(sel.strato)) jobs.push(addTop(it(sel.strato), urlOf(it(sel.strato)), backUrlOf(it(sel.strato)), 'strato'));
+  if (it(sel.giacca)) jobs.push(addTop(it(sel.giacca), urlOf(it(sel.giacca)), backUrlOf(it(sel.giacca)), 'giacca'));
+  if (it(sel.scarpe)) addShoes(it(sel.scarpe));
+  if (it(sel.cappello)) addHat(it(sel.cappello));
+  await Promise.all(jobs);
+
+  const fit = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  fit(); addEventListener('resize', fit); renderer._fit = fit;
+  const loop = () => { raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); };
+  loop();
+}
+
+export function close3D() {
+  if (!renderer) return;
+  cancelAnimationFrame(raf); removeEventListener('resize', renderer._fit);
+  scene.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose(); } });
+  controls.dispose(); renderer.dispose(); renderer.domElement.remove();
+  renderer = scene = camera = controls = root = null;
+}

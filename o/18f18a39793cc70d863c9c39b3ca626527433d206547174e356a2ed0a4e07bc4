@@ -1,0 +1,160 @@
+// Scontorno in un worker: la pagina non si blocca mai mentre il modello lavora.
+// Riceve { id, blob } e risponde con progress / done (PNG già ripulito e rifilato) / error.
+const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
+let lib = null, dev = null, cur = null;
+
+// GPU (WebGPU) se il telefono ce l'ha, altrimenti CPU; se la GPU fallisce si torna alla CPU
+async function pickDevice() {
+  if (dev) return dev;
+  // il modello per la GPU è a 16 bit: serve la funzione shader-f16, altrimenti esce un ritaglio vuoto senza errori
+  try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); dev = a && a.features.has('shader-f16') ? 'gpu' : 'cpu'; } catch { dev = 'cpu'; }
+  return dev;
+}
+const cfg = device => ({
+  device, proxyToWorker: false,
+  model: device === 'gpu' ? 'isnet_fp16' : 'isnet_quint8',
+  output: { format: 'image/png' },
+  // la libreria ricorda la prima configurazione che riceve: l'id lo prendo dal lavoro in corso
+  progress: (key, c, tot) => postMessage({ id: cur, type: 'progress', key, cur: c, tot }),
+});
+
+// Tutta la rifinitura lavora sugli stessi pixel in memoria e codifica il PNG una volta sola alla fine
+// (prima ogni passaggio decodificava e ricodificava l'immagine: sul telefono era la parte lenta dopo il modello).
+
+// pulizia della maschera: via le linee sottili (fughe delle piastrelle, bordi del letto) e le isole staccate.
+// "Apertura" morfologica (erosione + dilatazione) taglia tutto ciò che è più sottile di ~2r px,
+// poi tengo solo il pezzo più grande (e quelli grandi almeno il 15%, es. il paio di scarpe).
+function boxMin(src, W, H, r, max) {
+  const tmp = new Uint8Array(W * H), out = new Uint8Array(W * H), f = max ? Math.max : Math.min;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = max ? 0 : 1; for (let k = -r; k <= r; k++) { const xx = x + k; v = f(v, xx < 0 || xx >= W ? 0 : src[y * W + xx]); } tmp[y * W + x] = v;
+  }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    let v = max ? 0 : 1; for (let k = -r; k <= r; k++) { const yy = y + k; v = f(v, yy < 0 || yy >= H ? 0 : tmp[yy * W + x]); } out[y * W + x] = v;
+  }
+  return out;
+}
+function refine(d, W, H) {
+  // lavoro a mezza risoluzione (4 volte più veloce), poi riporto la maschera a piena
+  const s = 2, w = Math.ceil(W / s), h = Math.ceil(H / s), m = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) m[y * w + xx] = d[((y * s) * W + xx * s) * 4 + 3] > 128 ? 1 : 0;
+  const r = Math.max(2, Math.round(Math.min(w, h) / 220));
+  let k = boxMin(boxMin(m, w, h, r, false), w, h, r, true);            // apertura
+  // componenti connesse
+  const lab = new Int32Array(w * h), sizes = [0], st = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!k[i] || lab[i]) continue;
+    const id = sizes.length; let n = 0; st.push(i); lab[i] = id;
+    while (st.length) {
+      const p = st.pop(); n++; const px = p % w, py = (p - px) / w;
+      for (const q of [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, py > 0 ? p - w : -1, py < h - 1 ? p + w : -1])
+        if (q >= 0 && k[q] && !lab[q]) { lab[q] = id; st.push(q); }
+    }
+    sizes.push(n);
+  }
+  if (sizes.length < 2) return;                                        // l'apertura ha cancellato tutto: lascio com'era
+  const big = Math.max(...sizes), keep = sizes.map(n => n >= big * .15);
+  for (let i = 0; i < w * h; i++) k[i] = lab[i] && keep[lab[i]] ? 1 : 0;
+  k = boxMin(k, w, h, 2, true);                                        // un filo di margine per non mangiare i bordi morbidi
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    const i = y * W + xx;
+    if (d[i * 4 + 3] && !k[Math.floor(y / s) * w + Math.floor(xx / s)]) d[i * 4 + 3] = 0;
+  }
+}
+
+// "foto da catalogo": lo sfondo della foto originale (muro, letto) dice com'era la luce.
+// Lo uso per togliere la dominante di colore e portare l'esposizione allo stesso livello per tutti i capi.
+function correct(src, d, W, H) {
+  let n = 0, R = 0, G = 0, B = 0;
+  for (let k = 0; k < d.length; k += 16) {          // un pixel su 4 basta
+    if (d[k + 3] > 10) continue;                     // solo sfondo
+    const r = src[k], g = src[k + 1], b = src[k + 2], l = (r + g + b) / 3;
+    if (l < 50 || l > 250) continue;                 // niente ombre nere o zone bruciate
+    R += r; G += g; B += b; n++;
+  }
+  if (n < W * H / 16 * .05) return;                  // troppo poco sfondo per fidarsi
+  R /= n; G /= n; B /= n;
+  const L = (R + G + B) / 3, sat = (Math.max(R, G, B) - Math.min(R, G, B)) / L;
+  const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  const e = cl(225 / L, .85, 1.35);                  // esposizione: sfondo verso un bianco morbido
+  // bilanciamento del bianco solo se lo sfondo è quasi neutro (un lenzuolo blu non va "corretto")
+  const wb = sat < .25 ? [L / R, L / G, L / B].map(v => cl(v, .85, 1.18)) : [1, 1, 1];
+  const g = wb.map(v => v * e);
+  if (g.every(v => Math.abs(v - 1) < .03)) return;
+  for (let k = 0; k < d.length; k += 4) {
+    if (!d[k + 3]) continue;
+    d[k] = Math.min(255, d[k] * g[0]); d[k + 1] = Math.min(255, d[k + 1] * g[1]); d[k + 2] = Math.min(255, d[k + 2] * g[2]);
+  }
+}
+
+// via i residui semitrasparenti, poi taglio i bordi vuoti: ogni capo riempie il suo riquadro
+async function finish(c, x, im, W, H) {
+  const d = im.data;
+  for (let k = 3; k < d.length; k += 4) if (d[k] < 70) d[k] = 0;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    if (d[(y * W + xx) * 4 + 3] > 140) {
+      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  // non ha trovato nessun capo (o solo briciole): meglio tenere la foto originale
+  if (x1 < 0 || (x1 - x0 + 1) * (y1 - y0 + 1) < W * H * .02) throw new Error('vuoto');
+  x.putImageData(im, 0, 0);
+  const p = 6, w = x1 - x0 + 1 + 2 * p, h = y1 - y0 + 1 + 2 * p;
+  const o = new OffscreenCanvas(w, h);
+  o.getContext('2d').drawImage(c, x0 - p, y0 - p, w, h, 0, 0, w, h);
+  return o.convertToBlob({ type: 'image/png' });
+}
+
+// dal ritaglio del modello alla foto finita, con un solo PNG in uscita.
+// cut = uscita del modello (foto + trasparenza); oppure mask = solo la trasparenza salvata la volta prima
+async function polish(orig, cut, mask) {
+  const bm = await createImageBitmap(cut || mask), W = bm.width, H = bm.height;
+  const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
+  const bi = await createImageBitmap(orig, { resizeWidth: W, resizeHeight: H });
+  x.drawImage(bi, 0, 0); bi.close?.();
+  let im = x.getImageData(0, 0, W, H); const src = new Uint8ClampedArray(im.data);
+  x.clearRect(0, 0, W, H); x.drawImage(bm, 0, 0); bm.close?.();
+  if (cut) im = x.getImageData(0, 0, W, H);
+  else { const a = x.getImageData(0, 0, W, H).data, d = im.data; for (let k = 3; k < d.length; k += 4) d[k] = a[k]; }
+  try { refine(im.data, W, H); } catch {}
+  try { correct(src, im.data, W, H); } catch {}
+  return finish(c, x, im, W, H);
+}
+// salvo solo la trasparenza (pixel neri + alpha): il PNG pesa poco e la prossima volta salto il modello
+async function maskOf(cut) {
+  const bm = await createImageBitmap(cut), W = bm.width, H = bm.height;
+  const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(bm, 0, 0); bm.close?.();
+  const im = x.getImageData(0, 0, W, H), d = im.data;
+  for (let k = 0; k < d.length; k += 4) d[k] = d[k + 1] = d[k + 2] = 0;
+  x.putImageData(im, 0, 0);
+  return c.convertToBlob({ type: 'image/png' });
+}
+
+onmessage = async ({ data: { id, blob, ml } }) => {
+  cur = id;
+  try {
+    // trasparenza già calcolata in passato per questa stessa foto: salto la parte lenta (il modello)
+    let out = null, device = dev;
+    if (!ml) {
+      lib = lib || await import(BG_LIB);
+      device = await pickDevice();
+      try { out = await lib.removeBackground(blob, cfg(device)); }
+      catch (e) {
+        if (device !== 'gpu') throw e;
+        dev = device = 'cpu'; postMessage({ id, type: 'device', device });
+        out = await lib.removeBackground(blob, cfg(device));
+      }
+    }
+    if (typeof OffscreenCanvas === 'undefined') {
+      if (!out) throw new Error('niente OffscreenCanvas');
+      postMessage({ id, type: 'done', blob: out, trimmed: false, device }); return;
+    }
+    const mask = out ? await maskOf(out).catch(() => null) : null;
+    const r = await polish(blob, out, ml);
+    postMessage({ id, type: 'done', blob: r, trimmed: true, device, ml: mask });
+  } catch (e) {
+    postMessage({ id, type: 'error', msg: String(e && e.message || e) });
+  }
+};

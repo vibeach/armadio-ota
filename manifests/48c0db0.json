@@ -1,0 +1,156 @@
+{
+ "format": "armadio-ota",
+ "v": 1,
+ "enabled": true,
+ "minShell": 2,
+ "id": "48c0db0-1798061261",
+ "commit": "48c0db0",
+ "full": "48c0db087b50935a141f940308863e9f346bb797",
+ "committed": 1798061261,
+ "published": 1798198291,
+ "repo": "vibeach/s-813ddc6c",
+ "changelog": {
+  "v": "2026-12-23c",
+  "d": "2026-12-23",
+  "first": "'Il dado ora sa vestirti per un evento: tocca «Per un evento» nella pagina Outfit, scrivi dove devi andare (matrimonio, colloquio, aperitivo…) e ti propone un outfit adatto'"
+ },
+ "warnings": [],
+ "files": {
+  ".nojekyll": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "app.js": {
+   "sha256": "f65d1d7ffed92c18cfe70faeb5faad6d7385272917fce36d0f479060089cb977",
+   "size": 132896
+  },
+  "bg-worker.js": {
+   "sha256": "18f18a39793cc70d863c9c39b3ca626527433d206547174e356a2ed0a4e07bc4",
+   "size": 8619
+  },
+  "cerchia/base.css": {
+   "sha256": "c29fed758926ec6578d680be3037b6e6e4154b4af1b9c01f63e254b732a70c86",
+   "size": 48751
+  },
+  "cerchia/cerchia.css": {
+   "sha256": "20683581597787ec30d2f26e3a82163a00b29590b1c341f0533adeff6b6a77d9",
+   "size": 50367
+  },
+  "cerchia/cerchia.js": {
+   "sha256": "2f12a20109478ea2eccfa30da92e75cae92017f76416272d927f0e2e0502325d",
+   "size": 69848
+  },
+  "cerchia/i18n-c-dict.js": {
+   "sha256": "ac4330557e68641f6567d50d879ab789ee7bd02662507cfaade3cc0031f44399",
+   "size": 91067
+  },
+  "cerchia/i18n-c.js": {
+   "sha256": "e6b03158ab0de2452cf4821d26723bb989271c587d214acb2e8b029c3711a101",
+   "size": 4082
+  },
+  "cerchia/index.html": {
+   "sha256": "7ca52e7301cfa83a31468f6a2fa87f9b1261e31593842c2e61b83ef6916c8bcb",
+   "size": 7075
+  },
+  "cerchia/proto.css": {
+   "sha256": "03e8a697c139eb7ab92b1102118c5d696b92127f9b38ef4a8c3f0454581b6d14",
+   "size": 5297
+  },
+  "cerchia/vota.html": {
+   "sha256": "7e30331a3e4723729f7e53e605171a4ae6bed6d2ae17d5ba48ff043074793d3f",
+   "size": 6135
+  },
+  "i18n.js": {
+   "sha256": "c61234bbdecd9722789c4eda4f9f04e149660b0dfa98ce09cb2a2c5c0fedf00a",
+   "size": 118514
+  },
+  "icons/icon-180.png": {
+   "sha256": "27a7c5264b060c2a045fba5059c3c096b313e9d045e2e62cd0f1e9cb9275b0b0",
+   "size": 18212
+  },
+  "icons/icon-192.png": {
+   "sha256": "2cb390dbe3be5972cf44302ad8bc05a501a41e511318362aa717452fb76a4b21",
+   "size": 19824
+  },
+  "icons/icon-512.png": {
+   "sha256": "40e7715acbb906ccffb89688c46d5aa62ac24d56453f7ff0eb4810f3e342c493",
+   "size": 17651
+  },
+  "index.html": {
+   "sha256": "727370144f05f789d3ec6d05f46a81e18ce8dd01823037e9dd3094a71f8b3426",
+   "size": 28941
+  },
+  "manifest.json": {
+   "sha256": "a4bd480cf0c16d2874c9daf4b57fa874e476fa9af74004a5deafc9e91ec71d09",
+   "size": 391
+  },
+  "mannequin.js": {
+   "sha256": "678bd5b3b5ddffaaf71a8dc2521c080de94b774cc0ca8f5e8f908329751bdfde",
+   "size": 11684
+  },
+  "style.css": {
+   "sha256": "38115a14d52fd6ff90161288541b78bb149f3c43fd14fcbf6ebd7f4695366103",
+   "size": 51539
+  },
+  "vendor/VENDOR.json": {
+   "sha256": "fcb3b315bf85301edacc3148c2d18de491daaaa1a87f99982221e659e5083665",
+   "size": 1818
+  },
+  "vendor/cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": {
+   "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+   "size": 1314681
+  },
+  "vendor/cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js": {
+   "sha256": "80efaadea4f8a636a65fb0bd08bfef62f3d93a0bb94e2e7500f23176c5c07f4e",
+   "size": 32134
+  },
+  "vendor/fonts/03435c642a47.woff2": {
+   "sha256": "60c06664b5a95c7de6cc3e00d1f9034d78bd1e40b564016b241674449a067d4d",
+   "size": 15040
+  },
+  "vendor/fonts/06b62f100f84.woff2": {
+   "sha256": "5c1368cd7e58bef125af1148b03939442a276e2d030c1482bd4515bd85f09e00",
+   "size": 25856
+  },
+  "vendor/fonts/267d5ef5d3d8.woff2": {
+   "sha256": "67278d9f80ca49fbd23c1be15a0e541eb8fd4480ef4b48a4594ee48cf181039b",
+   "size": 84800
+  },
+  "vendor/fonts/416828665678.woff2": {
+   "sha256": "6ee678c33f388dd7ba59700ebea635deb98821baafd817b09891f7927177f702",
+   "size": 15684
+  },
+  "vendor/fonts/59d106aa7a68.woff2": {
+   "sha256": "a04fc7ed18a8037149ce0bfda58076709d8e0840e136ed00abbdc196b7992443",
+   "size": 8444
+  },
+  "vendor/fonts/7cd6b87146dc.woff2": {
+   "sha256": "a8c4bd7cd7073180e740d2d83a616b5cb0845579b73207eeafeae8532e70c901",
+   "size": 7828
+  },
+  "vendor/fonts/988aaad333d3.woff2": {
+   "sha256": "b7d69bafd0704aab5f420a560e89d7d1d9794670d298c0f9c643313cc15fbe38",
+   "size": 48260
+  },
+  "vendor/fonts/a76be65eb1e0.woff2": {
+   "sha256": "b79dfca183e19e3577c90b4add05baa6a75716d5e58bf61af6630a7412f57602",
+   "size": 18540
+  },
+  "vendor/fonts/d59994f83266.woff2": {
+   "sha256": "aa031584c23259a29684cd3a10827d44864fbcf3e1d60752e967ae296752a0dc",
+   "size": 10284
+  },
+  "vendor/fonts/e883ad4bb1a3.woff2": {
+   "sha256": "1932849ebef7791733ea0d5c776682404405972ca981bb307652585224b8d3c0",
+   "size": 18972
+  },
+  "vendor/fonts/f8c7cf72a2a6.woff2": {
+   "sha256": "5f0b6a188c6e7e0be0dae66440ebf35e9d2bb44975c087ca94031d43a97dbdbc",
+   "size": 11244
+  },
+  "vendor/fonts/gf-312bfe296f.css": {
+   "sha256": "e8aec6c27a79ccd10b4721367db59b4b78f59b1d4f11a73a7b8b513bf5cf9cac",
+   "size": 9584
+  }
+ }
+}

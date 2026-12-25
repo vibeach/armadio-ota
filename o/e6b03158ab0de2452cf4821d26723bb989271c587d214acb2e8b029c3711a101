@@ -1,0 +1,78 @@
+// Traduzioni della Cerchia: stesso motore di Armadio. L'app è scritta in italiano; ogni testo che compare
+// a schermo viene tradotto al volo (testi, segnaposto, etichette). Le frasi con numeri o nomi passano dai PATTERN.
+// I dizionari sono in i18n-c-dict.js. Nomi e lingua scelta sono condivisi con Armadio (chiave "lingua").
+(() => {
+const DICT = window.CDICT || { en: {}, es: {}, fr: {}, de: {} }, PATTERNS = window.CPAT || { en: [], es: [], fr: [], de: [] };
+const LANGS_OK = ['it', 'en', 'es', 'fr', 'de'];
+const LANGS = [['it', 'Italiano'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
+let lang = localStorage.getItem('lingua') || (LANGS_OK.includes((navigator.language || 'it').slice(0, 2)) ? navigator.language.slice(0, 2) : 'it');
+const SEEN = /[?&]collect/.test(location.search) ? (window.__SEEN = new Set()) : null;   // solo per i test: raccoglie i testi italiani
+
+const LC = {};   // ricerca senza maiuscole
+function look(k) {
+  const d = DICT[lang]; if (d[k] !== undefined) return d[k];
+  const lc = LC[lang] || (LC[lang] = Object.fromEntries(Object.entries(d).map(([a, b]) => [a.toLowerCase(), b])));
+  const v = lc[k.toLowerCase()];
+  return v === undefined ? undefined : k === k.toLowerCase() ? v.toLowerCase() : v;
+}
+function t(s) {
+  if (!s) return s;
+  if (SEEN) SEEN.add(s.trim());
+  if (lang === 'it') return s;
+  const k = s.trim(), v = look(k);
+  if (v !== undefined) return s.replace(k, v);
+  for (const [re, out] of PATTERNS[lang]) {
+    const m = k.match(re);
+    if (m) return s.replace(k, out.replace(/\$(\d)/g, (_, i) => t(m[i] || '')));   // anche i pezzi variabili si traducono
+  }
+  if (SEEN) (window.__MISS || (window.__MISS = new Set())).add(k);
+  return s;
+}
+// testi a schermo: ricordo l'originale italiano di ogni nodo, così posso cambiare lingua avanti e indietro
+const ORIG = new WeakMap(), ATTRS = ['placeholder', 'aria-label', 'title'];
+function doText(n) {
+  if (n.parentNode && (n.parentNode.isContentEditable || n.parentNode.closest?.('[data-noi18n]'))) return;
+  const cur = n.nodeValue; if (!cur || !cur.trim()) return;
+  let o = ORIG.get(n);
+  if (!o || (cur !== o.it && cur !== o.tr)) o = { it: cur };   // il codice ha scritto un testo nuovo
+  o.tr = t(o.it); ORIG.set(n, o);
+  if (cur !== o.tr) n.nodeValue = o.tr;
+}
+function doEl(el) {
+  for (const a of ATTRS) {
+    if (!el.hasAttribute?.(a)) continue;
+    const k = 'i18n-' + a, cur = el.getAttribute(a);
+    let it = el.getAttribute(k);
+    if (it === null || (cur !== it && cur !== t(it))) { it = cur; el.setAttribute(k, it); }
+    const tr = t(it); if (cur !== tr) el.setAttribute(a, tr);
+  }
+}
+function walk(root) {
+  if (root.nodeType === 3) return doText(root);
+  if (root.nodeType !== 1 || root.tagName === 'SCRIPT' || root.tagName === 'STYLE') return;
+  doEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? doText(n) : doEl(n);
+}
+const mo = new MutationObserver(list => {
+  for (const m of list) {
+    if (m.type === 'characterData') doText(m.target);
+    else if (m.type === 'attributes') doEl(m.target);
+    else m.addedNodes.forEach(walk);
+  }
+});
+// il testo italiano originale di un elemento (serve al codice che legge il testo di un pulsante)
+function itText(el) {
+  let s = ''; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const o = ORIG.get(n); s += o && n.nodeValue === o.tr ? o.it : n.nodeValue; }
+  return s;
+}
+function start() {
+  document.documentElement.lang = lang;
+  walk(document.body);
+  mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+function setLang(l) { lang = l; localStorage.setItem('lingua', l); document.documentElement.lang = l; walk(document.body); }
+Object.assign(window, { t, setLang, getLang: () => lang, LANGS, itText });
+document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+})();

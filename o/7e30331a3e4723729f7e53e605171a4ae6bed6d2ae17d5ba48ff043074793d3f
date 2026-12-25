@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nico chiede: A o B?</title>
+<meta property="og:title" content="Nico chiede: A o B per stasera?"><meta property="og:description" content="Vota in un tocco, senza scaricare niente.">
+<link rel="stylesheet" href="../vendor/fonts/gf-312bfe296f.css">
+<style>
+:root{--ink:#1b1a17;--paper:#fbf9f4;--bg:#f3efe7;--muted:#8a8274;--accent:#c8442b;--serif:"Instrument Serif",Georgia,serif;--sans:"Inter",-apple-system,sans-serif;--spring:cubic-bezier(.2,.9,.25,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100svh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px)}
+.brand{font-family:var(--serif);font-size:22px}.brand i{color:var(--accent);font-style:normal}
+.who{display:flex;align-items:center;gap:10px;margin:18px 0 4px}.av{width:40px;height:40px;border-radius:50%;background:#1f2a44;color:#fff;display:grid;place-items:center;font-weight:700}
+h1{font-family:var(--serif);font-weight:400;font-size:40px;line-height:1;margin:6px 0 4px}
+p.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;max-height:460px}
+.opt{position:relative;border:0;border-radius:24px;background:var(--paper);box-shadow:0 10px 30px #5a3e201f;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 10px 46px;transition:transform .35s var(--spring),box-shadow .3s}
+.opt:active{transform:scale(.97)}
+.opt.on{box-shadow:0 0 0 2.5px var(--ink),0 14px 34px #5a3e2033}
+.opt .l{position:absolute;top:10px;left:14px;font-family:var(--serif);font-size:30px}
+.fig{width:70%;height:85%;display:grid;grid-template-rows:42% 44% 14%;justify-items:center;align-items:center}
+.fig svg{width:100%;height:100%;filter:drop-shadow(0 10px 12px #0002)}.fig .b{width:64%}.fig .s{width:48%}
+.bar{position:absolute;left:14px;right:14px;bottom:24px;height:5px;border-radius:3px;background:#0000000f;overflow:hidden;opacity:0;transition:opacity .3s}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .9s var(--spring)}
+.pct{position:absolute;left:14px;bottom:6px;font-size:12px;font-weight:600;opacity:0;transition:opacity .3s}
+.voted .bar,.voted .pct{opacity:1}
+.name{display:flex;gap:8px;margin:14px 0 0}.name input{flex:1;height:48px;border-radius:14px;border:0;box-shadow:inset 0 0 0 1px #ddd5c6;background:var(--paper);padding:0 14px;font:inherit;font-size:16px}
+.thanks{display:none;text-align:center;margin-top:16px;animation:up .5s var(--spring)}.voted .thanks{display:block}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.thanks b{font-family:var(--serif);font-weight:400;font-size:26px;display:block}
+.cta{display:block;margin:14px 0 0;padding:16px;border-radius:18px;background:var(--ink);color:var(--paper);text-decoration:none}
+.cta b{font-family:var(--serif);font-weight:400;font-size:24px;display:block}.cta small{opacity:.75}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+.back{color:var(--muted);font-size:13px;text-align:center;margin-top:10px}
+</style></head><body>
+<div class="brand">Armadio<i>.</i></div>
+<div class="who"><span class="av">N</span><div><b>Nico</b><br><small style="color:var(--muted)">Compleanno di Luca · sabato 21:00</small></div></div>
+<h1>A o B per stasera?</h1>
+<p class="sub">Tocca l'outfit che preferisci. Non serve scaricare niente.</p>
+<div class="opts" id="opts"></div>
+<div class="name" id="namebox"><input id="nm" placeholder="Il tuo nome (facoltativo)" maxlength="20"></div>
+<div class="thanks"><b>Grazie! Nico vedrà il tuo voto.</b>
+  <a class="cta" href="#"><b>Crea il tuo armadio.</b><small>Gratis, i vestiti restano sul tuo telefono. E la prossima volta chiedi tu.</small></a></div>
+<p class="note">Questa pagina mostra solo i due outfit: nient'altro del suo armadio.</p>
+<p class="back"><a href="index.html" onclick="location.href='index.html?t='+Date.now();return false" style="color:inherit">← torna al prototipo</a></p>
+<script>
+const G = {
+  tee: c => `<svg viewBox="0 0 100 80"><path d="M30 4l12-3h16l12 3 26 18-10 15-12-7v48H26V30l-12 7L4 22z" fill="${c}"/></svg>`,
+  hood: c => `<svg viewBox="0 0 100 80"><path d="M32 6c4-6 32-6 36 0l28 18-10 16-12-8v46H26V32l-12 8L4 24z" fill="${c}"/></svg>`,
+  shirt: c => `<svg viewBox="0 0 100 80"><path d="M32 4l10-3 8 8 8-8 10 3 28 20-10 14-12-8v48H26V30l-12 8L4 24z" fill="${c}"/><path d="M50 9v69" stroke="#0002" stroke-width="2"/></svg>`,
+  jeans: c => `<svg viewBox="0 0 60 100"><path d="M8 2h44l4 96H36L30 34l-6 64H4z" fill="${c}"/></svg>`,
+  shoe: c => `<svg viewBox="0 0 100 40"><path d="M4 30c0-8 4-20 10-20 8 0 16 8 30 10 12 2 22 4 24 12v6H4z" fill="${c}"/><path d="M4 36h66" stroke="#fff" stroke-width="4"/></svg>`,
+};
+const OPTS = [[['shirt', '#e9e4da'], ['jeans', '#1f2a44'], ['shoe', '#5c4030']], [['hood', '#1f1f1f'], ['jeans', '#55698a'], ['shoe', '#eeeae2']]];
+const votes = [3, 2]; let mine = null;
+document.getElementById('opts').innerHTML = OPTS.map((o, i) => `<button class="opt" data-i="${i}"><span class="l">${'AB'[i]}</span><div class="fig"><div>${G[o[0][0]](o[0][1])}</div><div class="b">${G[o[1][0]](o[1][1])}</div><div class="s">${G[o[2][0]](o[2][1])}</div></div><span class="bar"><i></i></span><span class="pct"></span></button>`).join('');
+document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+  const i = +b.dataset.i; if (mine === i) return; if (mine != null) votes[mine]--; votes[i]++; mine = i;
+  document.body.classList.add('voted'); document.getElementById('namebox').style.display = 'none';
+  const tot = votes[0] + votes[1];
+  document.querySelectorAll('.opt').forEach((x, n) => { x.classList.toggle('on', n === i); x.querySelector('.bar i').style.width = Math.round(votes[n] / tot * 100) + '%'; x.querySelector('.pct').textContent = `${Math.round(votes[n] / tot * 100)}% · ${votes[n]} voti`; });
+});
+</script></body></html>

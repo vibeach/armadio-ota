@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armadio</title>
+<meta name="theme-color" content="#f3efe7">
+<script>(() => { const t = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = t; if (t === 'dark') document.querySelector('meta[name=theme-color]').content = '#141311'; })();</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Armadio">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/fonts/gf-312bfe296f.css">
+<link rel="stylesheet" href="style.css?v=58">
+</head>
+<body>
+<!-- icone (linea sottile, stesso tratto ovunque) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 7.5a2.2 2.2 0 1 1 2.2-2.2c0 1.3-2.2 1.6-2.2 3.2v.7L3.4 15.6a1.2 1.2 0 0 0 .7 2.2h15.8a1.2 1.2 0 0 0 .7-2.2L12 9.2"/></symbol>
+    <symbol id="i-outfit" viewBox="0 0 24 24"><path d="M8.5 3 4 5.5l1.6 4 1.9-.8V21h9V8.7l1.9.8 1.6-4L15.5 3c-.6 1.4-1.9 2.2-3.5 2.2S9.1 4.4 8.5 3Z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M7 21V9a5 5 0 0 1 10 0v12Z"/><path d="M5 21h14M10 8.5l2.5-2.5M10 12l4.5-4.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 6.8-1.2"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M9 11v5M15 11v5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.6 8.6h.01M15.4 8.6h.01M12 12h.01M8.6 15.4h.01M15.4 15.4h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m4.5 16 4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9.5" r="1.3"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><path d="M12 3.5 13.6 8l4.4 1.6-4.4 1.6L12 15.6l-1.6-4.4L6 9.6 10.4 8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5h9.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7.5 18.5Z"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.5 15h9.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7.5 15ZM9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/></symbol>
+    <symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 9h16M6 13h12M4 17h16"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7.5 15h1M15.5 15h1.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7.5 15M12.5 12l-2 4h3l-2 4"/></symbol>
+  </defs>
+</svg>
+
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="splash-in">
+    <p class="splash-eyebrow">Il tuo guardaroba</p>
+    <h1 class="splash-word"><span>A</span><span>r</span><span>m</span><span>a</span><span>d</span><span>i</span><span>o</span><span class="dot">.</span></h1>
+    <div class="splash-line"></div>
+  </div>
+</div>
+<main>
+  <!-- ARMADIO -->
+  <section id="view-armadio" class="view active">
+    <header class="mast">
+      <div>
+        <p class="eyebrow" id="count">Guardaroba</p>
+        <h1 class="display">Armadio<span class="dot">.</span></h1>
+      </div>
+      <div class="mast-actions">
+        <button class="fab ghost bell" id="btn-bell" aria-label="Novità" title="Novità"><svg class="i"><use href="#i-bell"/></svg></button>
+        <button class="fab ghost" id="btn-search" aria-label="Cerca e filtra"><svg class="i"><use href="#i-search"/></svg></button>
+        <button class="fab ghost theme" id="btn-theme" aria-label="Tema chiaro o scuro"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
+        <button class="fab" id="btn-add" aria-label="Aggiungi un capo"><svg class="i"><use href="#i-plus"/></svg></button>
+      </div>
+    </header>
+    <button class="circle-row" id="circle-row" aria-label="Apri la tua cerchia">
+      <span class="cr-me"><span class="cr-av cr-add">＋</span><small>La tua cerchia</small></span>
+      <span class="cr-av new" style="--c:#c8442b">G</span><span class="cr-av new" style="--c:#4b5d3a">M</span><span class="cr-av" style="--c:#7b3fa0">S</span><span class="cr-av" style="--c:#8a6a3b">L</span>
+      <span class="cr-txt"><b>2 nuovi fit</b><small>Guarda cosa indossano oggi</small></span><span class="cr-go">›</span>
+    </button>
+    <div class="loan-row" id="loan-row" hidden></div>
+    <div class="guard" id="guard" hidden></div>
+    <nav class="chips scroll" id="cat-filter"></nav>
+    <div class="filters" id="filters" hidden>
+      <input id="f-q" type="search" placeholder="Cerca per nome, categoria o colore" enterkeyhint="search" autocomplete="off">
+      <div class="frow"><span>Colore</span><div class="chips scroll" id="f-color"></div></div>
+      <div class="frow"><span>Stile</span><div class="chips scroll" id="f-formal"></div></div>
+      <div class="frow"><span>Calore</span><div class="chips scroll" id="f-warm"></div></div>
+      <button class="btn small" id="f-clear">Togli i filtri</button>
+    </div>
+    <p class="muted center" id="no-match" hidden>Nessun capo con questi filtri.</p>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty-armadio" hidden>
+      <div class="empty-art"><svg class="i"><use href="#i-hanger"/></svg></div>
+      <h3>L'armadio è vuoto</h3>
+      <p>Fotografa un capo sul letto o appeso.<br>Allo sfondo ci penso io.</p>
+      <button class="btn primary" id="btn-add-2"><svg class="i"><use href="#i-plus"/></svg>Aggiungi il primo capo</button>
+    </div>
+  </section>
+
+  <!-- OUTFIT -->
+  <section id="view-outfit" class="view">
+    <header class="mast tight">
+      <div>
+        <div class="mast-meta"><button class="weather" id="btn-meteo"></button><button class="weather" id="btn-mood"></button><button class="weather occ" id="btn-occ"></button></div>
+        <h1 class="display">Outfit<span class="dot">.</span></h1>
+      </div>
+      <button class="fab ghost" id="btn-3d" hidden aria-label="Vedi in 3D" title="Vedi in 3D"><b class="t3d">3D</b></button>
+      <button class="fab ghost" id="btn-mirror" aria-label="Specchio" title="Specchio"><svg class="i"><use href="#i-mirror"/></svg></button>
+      <button class="fab ghost" id="btn-random" aria-label="Outfit a caso" title="Outfit a caso"><svg class="i"><use href="#i-dice"/></svg></button>
+    </header>
+    <div class="stage" id="builder"></div>
+    <p class="harmony" id="harmony" hidden></p>
+    <div class="empty" id="empty-outfit" hidden>
+      <div class="empty-art"><svg class="i"><use href="#i-outfit"/></svg></div>
+      <h3>Manca ancora qualcosa</h3>
+      <p>Per comporre un outfit servono almeno<br>un capo sopra e uno sotto.</p>
+      <button class="btn primary" id="btn-add-3"><svg class="i"><use href="#i-plus"/></svg>Aggiungi un capo</button>
+    </div>
+    <div class="actions" id="outfit-actions">
+      <button class="btn" id="btn-wear"><svg class="i"><use href="#i-check"/></svg>Lo metto oggi</button>
+      <button class="btn primary" id="btn-save-outfit"><svg class="i"><use href="#i-heart"/></svg>Salva</button>
+    </div>
+  </section>
+
+  <!-- PREFERITI -->
+  <section id="view-preferiti" class="view">
+    <header class="mast">
+      <div>
+        <p class="eyebrow" id="count-fav">Collezione</p>
+        <h1 class="display">Preferiti<span class="dot">.</span></h1>
+      </div>
+      <button class="fab ghost" id="btn-menu" aria-label="Backup"><svg class="i"><use href="#i-dots"/></svg></button>
+    </header>
+    <nav class="chips scroll" id="style-filter"></nav>
+    <div class="outfits" id="outfits"></div>
+    <div class="empty" id="empty-preferiti" hidden>
+      <div class="empty-art"><svg class="i"><use href="#i-heart"/></svg></div>
+      <h3>Nessun outfit salvato</h3>
+      <p>Componi un look nella sezione Outfit<br>e salvalo qui con il cuore.</p>
+    </div>
+  </section>
+  <section id="view-valigia" class="view">
+    <header class="mast">
+      <div>
+        <p class="eyebrow" id="trip-sub">Preparala in un minuto</p>
+        <h1 class="display">Valigia<span class="dot">.</span></h1>
+      </div>
+    </header>
+    <section class="stat-card trip-form">
+      <div class="trip-row"><span>Giorni</span>
+        <div class="stepper"><button id="trip-minus" aria-label="Meno">−</button><b id="trip-days">4</b><button id="trip-plus" aria-label="Più">+</button></div></div>
+      <div class="trip-row col"><span>Che tempo fa</span><div class="chips wrap" id="trip-clima"></div></div>
+      <div class="trip-row col"><span>Tipo di viaggio</span><div class="chips wrap" id="trip-mode"></div>
+        <p class="muted small" id="trip-mode-note"></p></div>
+      <div class="trip-row col"><span>Eventi</span>
+        <div class="chips wrap" id="trip-events"></div>
+        <div class="ev-edit" id="ev-edit" hidden>
+          <div class="chips wrap" id="ev-type"></div>
+          <div class="ev-day"><small>Giorno</small><div class="stepper"><button id="ev-minus" aria-label="Meno">−</button><b id="ev-day">1</b><button id="ev-plus" aria-label="Più">+</button></div>
+            <button class="btn small primary" id="ev-ok">Aggiungi</button></div>
+        </div>
+        <button class="btn small" id="ev-add">+ Aggiungi un evento</button>
+      </div>
+      <button class="btn primary wide" id="trip-go">Prepara la valigia</button>
+    </section>
+    <div id="trip-out"></div>
+  </section>
+  <section id="view-stats" class="view">
+    <header class="mast">
+      <div>
+        <p class="eyebrow" id="stats-sub">Il tuo armadio in numeri</p>
+        <h1 class="display">Statistiche<span class="dot">.</span></h1>
+      </div>
+    </header>
+    <div id="diary"></div>
+    <div id="stats-body"></div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-view="armadio" class="active"><svg class="i"><use href="#i-hanger"/></svg>Armadio</button>
+  <button data-view="outfit"><svg class="i"><use href="#i-outfit"/></svg>Outfit</button>
+  <button data-view="preferiti"><svg class="i"><use href="#i-heart"/></svg>Preferiti</button>
+  <button data-view="valigia"><svg class="i"><use href="#i-bag"/></svg>Valigia</button>
+  <button data-view="stats"><svg class="i"><use href="#i-chart"/></svg>Statistiche</button>
+</nav>
+
+<!-- SHEET: aggiungi / modifica capo -->
+<div class="sheet-bg" id="sheet-item" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="item-title">Nuovo capo</h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="photo-pick" id="photo-pick">
+      <label class="pick"><input type="file" accept="image/*" capture="environment" id="in-camera" hidden><svg class="i"><use href="#i-camera"/></svg><b>Scatta</b><small>con la fotocamera</small></label>
+      <label class="pick"><input type="file" accept="image/*" id="in-gallery" multiple hidden><svg class="i"><use href="#i-image"/></svg><b>Galleria</b><small>una o più foto</small></label>
+      <button class="pick wide-pick" id="btn-link"><svg class="i"><use href="#i-link"/></svg><b>Da un link</b><small>incolla la pagina di un negozio</small></button>
+    </div>
+    <div class="link-box" id="link-box" hidden>
+      <input id="link-in" type="url" inputmode="url" placeholder="https://… pagina del prodotto" autocomplete="off" enterkeyhint="go">
+      <div class="row"><button class="btn small" id="link-back">Indietro</button><button class="btn small primary" id="link-go">Importa</button></div>
+      <p class="muted small" id="link-msg"></p>
+    </div>
+    <!-- inquadratura: trascina e pizzica -->
+    <div class="crop" id="crop" hidden>
+      <div class="crop-area" id="crop-area"><img id="crop-img" alt="" draggable="false"><div class="crop-grid"></div></div>
+      <p class="crop-hint">Trascina e pizzica per inquadrare solo il capo</p>
+      <div class="zoom"><svg class="i"><use href="#i-minus"/></svg><input type="range" id="crop-zoom" min="0" max="1000" value="0" aria-label="Zoom"><svg class="i"><use href="#i-plus"/></svg></div>
+      <div class="row2">
+        <button class="btn" id="btn-crop-cancel">Annulla</button>
+        <button class="btn primary" id="btn-crop-ok">Conferma</button>
+      </div>
+    </div>
+    <div class="preview" id="preview" hidden>
+      <button class="checker" id="preview-open" aria-label="Guarda ingrandito"><img id="preview-img" alt=""><span class="zoom-tag"><svg class="i"><use href="#i-expand"/></svg></span></button>
+      <div class="bg-status" id="bg-status"></div>
+      <div class="row">
+        <button class="btn small" id="btn-bg"><svg class="i"><use href="#i-cut"/></svg>Togli sfondo</button>
+        <button class="btn small" id="btn-orig" hidden><svg class="i"><use href="#i-undo"/></svg>Foto originale</button>
+        <button class="btn small" id="btn-recrop"><svg class="i"><use href="#i-crop"/></svg>Ritaglia di nuovo</button>
+        <button class="btn small" id="btn-change"><svg class="i"><use href="#i-image"/></svg>Cambia foto</button>
+      </div>
+    </div>
+    <div id="item-fields">
+      <label class="field">Nome<input id="item-name" placeholder="Es. Maglia nera" maxlength="40"></label>
+      <div class="field">Categoria<div class="chips wrap" id="item-cat"></div></div>
+      <div class="field">Quanto tiene caldo <span class="auto" id="warm-auto"></span><div class="chips wrap" id="item-warm"></div></div>
+      <div class="field">Stile <span class="auto" id="formal-auto"></span><div class="chips wrap" id="item-formal"></div></div>
+      <div class="field">Colore <span class="auto" id="color-auto"></span><div class="chips wrap" id="item-color"></div></div>
+      <label class="tgl-row"><span><b>Visibile agli amici</b><small>La tua cerchia può vederlo e chiedertelo in prestito</small></span><input type="checkbox" id="item-friends"><i></i></label>
+      <button class="btn primary wide" id="btn-item-save">Aggiungi all'armadio</button>
+      <button class="btn danger wide" id="btn-item-del" hidden>Elimina il capo</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: salva outfit -->
+<div class="sheet-bg" id="sheet-outfit" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>Salva nei preferiti</h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="mini-collage big" id="save-collage"></div>
+    <label class="field">Nome dell'outfit<input id="outfit-name" placeholder="Es. Weekend" maxlength="40"></label>
+    <div class="field">Stile<div class="chips wrap" id="outfit-style"></div></div>
+    <button class="btn primary wide" id="btn-outfit-save">Salva</button>
+  </div>
+</div>
+
+<!-- SHEET: outfit per un evento -->
+<div class="sheet-bg" id="sheet-occ" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>Outfit per un evento</h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <label class="field">Dove devi andare?<input id="occ-in" placeholder="Es. matrimonio di mia cugina, colloquio, aperitivo…" maxlength="60" enterkeyhint="go" autocomplete="off"></label>
+    <p class="muted small occ-hint" id="occ-hint"></p>
+    <div class="field">Oppure scegli<div class="chips wrap" id="occ-chips"></div></div>
+    <button class="btn primary wide" id="btn-occ-go"><svg class="i"><use href="#i-dice"/></svg>Crea l'outfit</button>
+    <button class="btn wide" id="btn-occ-off" hidden>Togli l'evento</button>
+  </div>
+</div>
+
+<!-- SHEET: dettaglio outfit -->
+<div class="sheet-bg" id="sheet-view" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="view-title"></h2><div class="head-btns"><button class="x mirror-btn" id="btn-view-mirror" aria-label="Guarda allo specchio" title="Guarda allo specchio"><svg class="i"><use href="#i-mirror"/></svg></button><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div></div>
+    <div class="mini-collage big" id="view-collage"></div>
+    <p class="muted center" id="view-meta"></p>
+    <button class="btn primary wide" id="btn-view-wear"><svg class="i"><use href="#i-check"/></svg>Lo metto oggi</button>
+    <button class="btn wide" id="btn-view-edit">Modifica nel creatore</button>
+    <button class="btn wide" id="btn-view-share">Condividi come immagine</button>
+    <button class="btn danger wide" id="btn-view-del">Elimina</button>
+  </div>
+</div>
+
+<!-- SHEET: meteo -->
+<div class="sheet-bg" id="sheet-meteo" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>Meteo di oggi</h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <p class="muted">Il dado sceglie giacca, felpa e shorts in base alle temperature di oggi.</p>
+    <p class="place" id="meteo-place" hidden></p>
+    <button class="btn wide" id="btn-geo"><svg class="i"><use href="#i-pin"/></svg>Usa la mia posizione</button>
+    <p class="msg" id="meteo-msg" hidden></p>
+    <form class="city" id="city-form">
+      <label class="field">Oppure scrivi la città<input id="city-in" placeholder="Es. Milano" autocomplete="address-level2" enterkeyhint="search"></label>
+      <button class="btn primary" id="btn-city">Cerca</button>
+    </form>
+  </div>
+</div>
+
+<!-- SHEET: backup -->
+<div class="sheet-bg" id="sheet-menu" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>Impostazioni</h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="field">Tipo di armadio<div class="chips wrap" id="profile-chips"></div></div>
+    <div class="field">Lingua<div class="chips wrap" id="lang-chips"></div></div>
+    <p class="muted" style="margin-top:18px">I tuoi vestiti restano solo su questo telefono. Ogni tanto salva un backup: se cambi telefono o cancelli i dati del browser, lo ricarichi da qui.</p>
+    <button class="btn wide" id="btn-tour">Rivedi il tutorial</button>
+    <button class="btn wide" id="btn-recut">Uniforma tutte le foto (stile catalogo)</button>
+    <button class="btn wide" id="btn-export"><svg class="i"><use href="#i-down"/></svg>Salva backup</button>
+    <label class="btn wide"><input type="file" accept=".json,application/json" id="in-import" hidden><svg class="i"><use href="#i-up"/></svg>Carica backup</label>
+    <p class="muted small center" id="stats"></p>
+  </div>
+</div>
+
+<!-- anteprima a tutto schermo -->
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lb-img" alt="">
+  <div class="lb-top">
+    <span class="lb-name" id="lb-name"></span>
+    <button class="x light" id="lb-close" aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="lb-bar" id="lb-bar">
+    <div class="seg" id="lb-seg"><button data-v="cut" class="on">Scontornato</button><button data-v="orig">Originale</button></div>
+    <button class="btn small light" id="lb-edit">Modifica</button>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheet-profile" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>Benvenuto in Armadio</h2></div>
+    <p class="muted">Che armadio vuoi creare? Cambia le categorie (vestiti, gonne, borse…) e le regole per abbinare. Puoi cambiarlo quando vuoi dalle impostazioni.</p>
+    <div class="profile-pick">
+      <button class="pick" data-p="donna"><b>Donna</b><small>vestiti, gonne, top, borse</small></button>
+      <button class="pick" data-p="uomo"><b>Uomo</b><small>polo, camicie, felpe, maglioni</small></button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="sheet-day" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="day-title"></h2><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="mini-collage big" id="day-collage"></div>
+    <p class="muted center" id="day-meta"></p>
+    <button class="btn danger wide" id="btn-day-del">Togli dal diario</button>
+  </div>
+</div>
+<div class="sheet-bg" id="sheet-intro" hidden>
+  <div class="sheet intro">
+    <div class="grab"></div>
+    <div class="intro-slides" id="intro-slides">
+      <section><div class="intro-art"><svg class="i"><use href="#i-camera"/></svg></div><h2>Fotografa i tuoi vestiti</h2>
+        <p>Stesi sul letto o appesi a una parete chiara. Lo sfondo lo tolgo io, e dalla Galleria puoi caricarne tanti insieme.</p></section>
+      <section><div class="intro-art"><svg class="i"><use href="#i-dice"/></svg></div><h2>Non sai cosa metterti?</h2>
+        <p>Il dado ti propone un outfit col meteo di oggi e i colori giusti. Vuoi un capo preciso? Blocca la sua riga col lucchetto e il dado abbina il resto.</p></section>
+      <section><div class="intro-art"><svg class="i"><use href="#i-bag"/></svg></div><h2>E poi…</h2>
+        <p>Salva gli outfit preferiti, segna cosa metti con «Lo metto oggi», prepara la valigia in un minuto e scopri cosa ti manca.</p></section>
+    </div>
+    <div class="intro-foot"><div class="intro-dots" id="intro-dots"><i></i><i></i><i></i></div><button class="btn primary" id="intro-next">Avanti</button></div>
+  </div>
+</div>
+<div class="sheet-bg" id="sheet-news" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><div><p class="eyebrow">Aggiornamento</p><h2>Novità in Armadio</h2></div><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <ul class="news" id="news-list"></ul>
+    <button class="btn primary wide" data-close>Ok</button>
+  </div>
+</div>
+<div class="tour" id="tour" hidden>
+  <div class="tour-hole" id="tour-hole"></div>
+  <div class="tour-tip" id="tour-tip">
+    <p class="eyebrow" id="tour-count"></p>
+    <h3 id="tour-title"></h3>
+    <p id="tour-text"></p>
+    <div class="tour-btns"><button class="btn small" id="tour-skip">Salta</button><span></span><button class="btn small" id="tour-back">Indietro</button><button class="btn small primary" id="tour-next">Avanti</button></div>
+  </div>
+</div>
+<div class="mirror" id="mirror" hidden>
+  <div class="mirror-top"><div><p class="eyebrow">Specchio <span id="mirror-count"></span></p><h2 id="mirror-title"></h2></div><button class="x" id="mirror-close" aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="mirror-track" id="mirror-track"></div>
+  <p class="mirror-hint">Scorri di lato per vedere gli altri outfit</p>
+</div>
+<button class="fab3d" id="fab-mirror" aria-label="Specchio" hidden><span class="fab3d-in"><svg class="i"><use href="#i-mirror"/></svg></span></button>
+<div class="sheet-bg pieces-bg" id="sheet-pieces" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><div><p class="eyebrow" id="pieces-meta"></p><h2 id="pieces-title"></h2></div><button class="x" id="pieces-close" aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <ul class="pieces" id="pieces-list"></ul>
+  </div>
+</div>
+<div class="sheet-bg" id="sheet-capsule" hidden>
+  <div class="sheet tall">
+    <div class="grab"></div>
+    <div class="sheet-head"><div><p class="eyebrow">Capsule wardrobe</p><h2><span id="cap-n">0</span> <small>outfit</small></h2></div><button class="x" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <p class="muted small cap-sub"><span id="cap-items">0</span> capi scelti · tocca i capi per metterli o toglierli <button class="linkbtn" id="cap-clear">Azzera</button></p>
+    <div class="cap-tip" id="cap-tip" hidden></div>
+    <div class="cap-grid" id="cap-grid"></div>
+    <div id="cap-ex-wrap" hidden><button class="btn primary wide cap-view" id="cap-view"><svg class="i"><use href="#i-mirror"/></svg>Visualizza i possibili outfit</button></div>
+  </div>
+</div>
+<div class="sheet-bg linkinfo-bg" id="sheet-linkinfo" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="li-art"><svg class="i"><use href="#i-link"/></svg></div>
+    <h2 class="center">Aggiungere da un link</h2>
+    <p class="muted">Armadio non ha un server: per leggere la pagina del negozio il link passa da due servizi esterni gratuiti (microlink.io per la pagina, wsrv.nl per la foto). Non inviamo nient'altro: niente nome, niente account.</p>
+    <p class="muted">Alcuni negozi bloccano queste letture (per esempio Zara). In quel caso salva la foto del prodotto dal sito e caricala da <b>Galleria</b>.</p>
+    <label class="li-check"><input type="checkbox" id="linkinfo-never"><span>Non mostrare più questo messaggio</span></label>
+    <button class="btn primary wide" id="linkinfo-ok"><svg class="i"><use href="#i-check"/></svg>Ho capito</button>
+    <button class="btn wide" id="linkinfo-cancel">Annulla</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script type="importmap">{"imports":{"three":"./vendor/cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"./vendor/cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<div class="v3d" id="v3d" hidden>
+  <div class="v3d-stage" id="v3d-stage"></div>
+  <div class="v3d-top"><div><p class="eyebrow">Anteprima 3D</p><h2>Sul manichino</h2></div><button class="x" id="v3d-close" aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <p class="v3d-hint" id="v3d-hint">Trascina per girarlo · due dita per lo zoom</p>
+</div>
+<script type="module" src="app.js?v=58"></script>
+<div class="cerchia-layer" id="cerchia-layer" hidden><iframe id="cerchia-frame" title="Cerchia" allow="clipboard-write"></iframe></div>
+</body>
+</html>
